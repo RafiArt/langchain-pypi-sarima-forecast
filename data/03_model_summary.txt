@@ -1,0 +1,27 @@
+                                      SARIMAX Results                                      
+===========================================================================================
+Dep. Variable:                           downloads   No. Observations:                  160
+Model:             SARIMAX(0, 1, 2)x(1, 0, [1], 7)   Log Likelihood               -2116.325
+Date:                             Sat, 05 Dec 2026   AIC                           4242.651
+Time:                                     08:59:39   BIC                           4257.670
+Sample:                                 06-07-2026   HQIC                          4248.753
+                                      - 11-13-2026                                         
+Covariance Type:                               opg                                         
+==============================================================================
+                 coef    std err          z      P>|z|      [0.025      0.975]
+------------------------------------------------------------------------------
+ma.L1         -0.1679      0.193     -0.870      0.384      -0.546       0.210
+ma.L2          0.0284      0.226      0.126      0.900      -0.414       0.471
+ar.S.L7        0.8262      0.112      7.349      0.000       0.606       1.047
+ma.S.L7       -0.1483      0.061     -2.443      0.015      -0.267      -0.029
+sigma2      2.202e+11   3.03e-13   7.26e+23      0.000     2.2e+11     2.2e+11
+===================================================================================
+Ljung-Box (L1) (Q):                   0.00   Jarque-Bera (JB):                32.48
+Prob(Q):                              0.97   Prob(JB):                         0.00
+Heteroskedasticity (H):               0.41   Skew:                            -0.55
+Prob(H) (two-sided):                  0.00   Kurtosis:                         5.01
+===================================================================================
+
+Warnings:
+[1] Covariance matrix calculated using the outer product of gradients (complex-step).
+[2] Covariance matrix is singular or near-singular, with condition number 2.01e+40. Standard errors may be unstable.

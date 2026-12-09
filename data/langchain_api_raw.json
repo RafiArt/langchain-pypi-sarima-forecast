@@ -2,26 +2,6 @@
   "data": [
     {
       "category": "without_mirrors",
-      "date": "2026-06-07",
-      "downloads": 9792205
-    },
-    {
-      "category": "without_mirrors",
-      "date": "2026-06-08",
-      "downloads": 11171424
-    },
-    {
-      "category": "without_mirrors",
-      "date": "2026-06-09",
-      "downloads": 11245032
-    },
-    {
-      "category": "without_mirrors",
-      "date": "2026-06-10",
-      "downloads": 11197736
-    },
-    {
-      "category": "without_mirrors",
       "date": "2026-06-11",
       "downloads": 11399019
     },
@@ -904,6 +884,26 @@
       "category": "without_mirrors",
       "date": "2026-12-04",
       "downloads": 5815393
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-05",
+      "downloads": 5414335
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-06",
+      "downloads": 5356035
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-07",
+      "downloads": 6035990
+    },
+    {
+      "category": "without_mirrors",
+      "date": "2026-12-08",
+      "downloads": 6151229
     }
   ],
   "package": "langchain",

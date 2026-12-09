@@ -14,13 +14,36 @@ adopsi teknologi LLM di komunitas developer Python.
 | Aspek | Ketentuan | Pemenuhan |
 |---|---|---|
 | Rumpun | Informatika (AI/Data Science) | Pustaka LLM, developer analytics |
-| Jumlah titik waktu | min. 100 | ~180 hari harian via pypistats API |
+| Jumlah titik waktu | min. 100 | 181 observasi harian via pypistats API |
 | Variabel | 1 variabel utama, interval konsisten | `downloads` harian |
 | Sumber data | Dataset sekunder / log sistem | API publik pypistats.org (sumber: BigQuery PyPI) |
 | Uji prasyarat | Plot, ADF/KPSS, ACF/PACF | Lihat `02_stationarity.py` |
 | Analisis inti | ARIMA/SARIMA, diagnostik, peramalan | `03_modeling.py`, `04_forecast.py` |
-| Kriteria valid | White noise (Ljung-Box), MAPE/RMSE/MAE | Dihitung di tahap 4 |
+| Kriteria valid | Residual white noise (Ljung-Box), MAPE/RMSE/MAE | Diagnostik di tahap 3; akurasi di tahap 4 |
 | Software | Python (statsmodels, pmdarima) | Lihat `requirements.txt` |
+
+## Hasil Pemodelan Terbaru
+Hasil berikut menggunakan 181 observasi dari **2026-06-11 sampai 2026-12-08**,
+dengan 160 observasi untuk pelatihan dan 21 hari terakhir untuk pengujian.
+
+| Ukuran | Hasil |
+|---|---:|
+| Model terpilih | SARIMAX (0,1,0)×(2,0,2,7) |
+| AIC | 4033.175 |
+| Ljung–Box lag 10 (p-value) | 0.4837 |
+| Ljung–Box lag 15 (p-value) | 0.1359 |
+| Ljung–Box lag 20 (p-value) | 0.4064 |
+| MAPE data uji | 5.82% |
+| RMSE data uji | 385,357 |
+| MAE data uji | 299,115 |
+
+Semua p-value Ljung–Box pada lag yang ditetapkan lebih besar dari 0.05, sehingga
+residual lolos kriteria *white noise* untuk pengujian tersebut. Pemilihan model
+dimulai dari kandidat `auto_arima`; kandidat yang tidak konvergen atau gagal
+diagnostik residual dikeluarkan, lalu dipilih kandidat tersisa dengan AIC
+terendah. Uji Ljung–Box menggunakan penyesuaian derajat bebas berdasarkan jumlah
+parameter AR/MA model. Rincian dapat dilihat di `data/03_ljungbox.csv`,
+`data/03_model_summary.txt`, dan `data/04_metrics.csv`.
 
 ## Struktur Direktori
 ```
@@ -38,14 +61,44 @@ uas/
 ```
 
 ## Cara Menjalankan
+### Windows (venv)
+
+Buka PowerShell di folder proyek, lalu jalankan:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Jika ingin mengambil data terbaru dari API, jalankan `fetch_data.py` (perlu
+koneksi internet). Data CSV juga sudah tersedia di folder `data/`, jadi langkah
+ini bisa dilewati untuk memakai data yang ada. Selanjutnya jalankan analisis
+secara berurutan:
+
+```powershell
+python fetch_data.py
+python 01_eda.py
+python 02_stationarity.py
+python 03_modeling.py
+python 04_forecast.py
+```
+
+### macOS / Linux
+
 ```bash
-# 1. install dependensi
+# Buat dan aktifkan virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# Instal dependensi
 pip install -r requirements.txt
 
-# 2. ambil data (hanya sekali)
+# Ambil data terbaru (opsional; perlu koneksi internet)
 python fetch_data.py
 
-# 3. jalankan tahap analisis berurutan
+# Jalankan tahap analisis berurutan
 python 01_eda.py
 python 02_stationarity.py
 python 03_modeling.py
@@ -89,15 +142,15 @@ dan interval pengamatan untuk metode Deret Waktu)*
 | Metode pengambilan | HTTP GET via pustaka `requests` Python (lihat `fetch_data.py`) |
 | Autentikasi | Tidak diperlukan (akses publik) |
 | Lisensi data | PyPI download statistics bersifat publik, bebas dipakai untuk riset dan laporan |
-| Tanggal pengambilan | 2026-12-05 |
+| Tanggal pengambilan | 2026-12-09 |
 
 ## 3. Periode Pengamatan
 | Item | Keterangan |
 |---|---|
-| Tanggal mulai | 2026-06-07 |
-| Tanggal akhir | 2026-12-04 |
+| Tanggal mulai | 2026-06-11 |
+| Tanggal akhir | 2026-12-08 |
 | Lama periode | 181 hari (± 6 bulan) |
-| Alasan periode | API `pypistats.org` menyediakan data harian rolling ± 180 hari terakhir pada setiap permintaan; sudah memenuhi syarat minimum UAS ≥ 100 titik waktu |
+| Alasan periode | API `pypistats.org` menyediakan data harian rolling sekitar 180 hari terakhir pada setiap permintaan; sudah memenuhi syarat minimum UAS ≥ 100 titik waktu |
 
 ## 4. Interval Pengamatan
 | Item | Keterangan |
@@ -105,7 +158,7 @@ dan interval pengamatan untuk metode Deret Waktu)*
 | Granularitas | Harian (daily) |
 | Satuan waktu | 1 hari kalender UTC |
 | Konsistensi interval | Konsisten — tiap tanggal muncul tepat satu kali, tanpa gap |
-| Penanganan tanggal kosong | Diinterpolasi temporal (`pandas.interpolate(method="time")`); pada pengambilan 2026-12-05 tidak ditemukan tanggal kosong |
+| Penanganan tanggal kosong | Diinterpolasi temporal (`pandas.interpolate(method="time")`); pada pengambilan 2026-12-09 tidak ditemukan tanggal kosong |
 | Zona waktu | UTC (mengikuti BigQuery PyPI) |
 
 ## 5. Struktur Berkas
@@ -117,24 +170,24 @@ dan interval pengamatan untuk metode Deret Waktu)*
 Lima baris pertama berkas `langchain_daily_downloads.csv`:
 ```
 date,downloads
-2026-06-07,9792205
-2026-06-08,11171424
-2026-06-09,11245032
-2026-06-10,11197736
 2026-06-11,11399019
+2026-06-12,11350491
+2026-06-13,10235125
+2026-06-14,10420972
+2026-06-15,12065860
 ```
 
 ## 6. Ringkasan Statistik Awal
 | Statistik | Nilai |
 |---|---|
 | Jumlah observasi | 181 hari |
-| Total unduhan sepanjang periode | 1.335.140.239 |
-| Rata-rata unduhan harian | 7.376.465 |
-| Simpangan baku | 2.376.575 |
+| Total unduhan sepanjang periode | 1.314.691.431 |
+| Rata-rata unduhan harian | 7.263.489 |
+| Simpangan baku | 2.328.297 |
 | Minimum harian | 4.301.971 |
 | Maksimum harian | 12.065.860 |
-| Skewness | 0,511 |
-| Kurtosis | -1,344 |
+| Skewness | 0,600 |
+| Kurtosis | -1,219 |
 
 ## 7. Pertimbangan Etis & Privasi
 Dataset hanya memuat jumlah unduhan agregat per hari. Tidak ada
@@ -142,12 +195,16 @@ informasi pribadi (IP address, user-agent, identitas pengguna),
 sehingga tidak menimbulkan isu privasi pengguna.
 
 ## 8. Prosedur Reproduksi
-Untuk menghasilkan ulang berkas dataset:
+Untuk mengambil data rolling terbaru dan menjalankan ulang seluruh analisis,
+aktifkan venv lalu jalankan dari folder proyek:
 ```bash
-cd d:/DATAKU/MATKUL/statprob/uas
 python fetch_data.py
+python 01_eda.py
+python 02_stationarity.py
+python 03_modeling.py
+python 04_forecast.py
 ```
 Karena endpoint pypistats bersifat *rolling*, apabila script dijalankan
 pada tanggal berbeda, rentang tanggal akan ikut bergeser mengikuti
-180 hari terakhir saat eksekusi. Berkas CSV yang dipakai dalam laporan
-ini adalah hasil eksekusi tanggal **2026-12-05**.
+sekitar 180 hari terakhir saat eksekusi. Dataset dan hasil model yang
+diringkas di README ini diambil pada **2026-12-09**.

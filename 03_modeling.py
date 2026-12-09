@@ -33,7 +33,7 @@ def load_split():
 
 def auto_select(train: pd.Series):
     print("Mencari model terbaik via auto_arima ...")
-    model = pm.auto_arima(
+    candidates = pm.auto_arima(
         train,
         start_p=0, start_q=0, max_p=4, max_q=4,
         d=None, max_d=2,
@@ -43,10 +43,33 @@ def auto_select(train: pd.Series):
         information_criterion="aic",
         stepwise=True, suppress_warnings=True,
         trace=False, error_action="ignore",
+        return_valid_fits=True,
     )
-    print(f"Model terpilih: {model.order} x {model.seasonal_order}")
-    print(f"AIC = {model.aic():.2f}")
-    return model.order, model.seasonal_order
+    eligible = []
+    for candidate in candidates:
+        order = candidate.order
+        seasonal_order = candidate.seasonal_order
+        fit = fit_sarimax(train, order, seasonal_order)
+        if not fit.mle_retvals.get("converged", False):
+            continue
+
+        lb = residual_ljung_box(fit, order, seasonal_order)
+        pvalues = lb["lb_pvalue"]
+        if pvalues.isna().any() or not (pvalues > 0.05).all():
+            continue
+        eligible.append((fit, order, seasonal_order))
+
+    if not eligible:
+        raise RuntimeError(
+            "Tidak ada kandidat SARIMA yang konvergen dengan residual "
+            "white noise pada lag Ljung-Box 10, 15, dan 20."
+        )
+
+    fit, order, seasonal_order = min(eligible, key=lambda item: item[0].aic)
+    print(f"Kandidat lolos diagnostik: {len(eligible)} dari {len(candidates)}")
+    print(f"Model terpilih: {order} x {seasonal_order}")
+    print(f"AIC = {fit.aic:.2f}")
+    return fit, order, seasonal_order
 
 
 def fit_sarimax(train, order, seasonal_order):
@@ -56,9 +79,15 @@ def fit_sarimax(train, order, seasonal_order):
     return fit
 
 
-def ljung_box(fit, lags=(10, 15, 20)):
+def residual_ljung_box(fit, order, seasonal_order, lags=(10, 15, 20)):
+    model_df = order[0] + order[2] + seasonal_order[0] + seasonal_order[2]
+    return acorr_ljungbox(fit.resid, lags=list(lags), model_df=model_df,
+                          return_df=True)
+
+
+def ljung_box(fit, order, seasonal_order, lags=(10, 15, 20)):
     print("\n=== Uji Ljung-Box pada residual ===")
-    lb = acorr_ljungbox(fit.resid, lags=list(lags), return_df=True)
+    lb = residual_ljung_box(fit, order, seasonal_order, lags)
     print(lb.round(4).to_string())
     verdict = "WHITE NOISE" if (lb["lb_pvalue"] > 0.05).all() \
               else "BELUM white noise"
@@ -78,13 +107,12 @@ def main():
     y, train, test = load_split()
     print(f"Train: {len(train)} hari, Test: {len(test)} hari")
 
-    order, s_order = auto_select(train)
-    fit = fit_sarimax(train, order, s_order)
+    fit, order, s_order = auto_select(train)
 
     print("\n=== Ringkasan Model ===")
     print(fit.summary())
 
-    ljung_box(fit)
+    ljung_box(fit, order, s_order)
     plot_residuals(fit)
 
     # simpan model dan konfigurasi

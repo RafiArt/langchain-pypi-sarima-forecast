@@ -1,7 +1,19 @@
 # UAS Statistika & Probabilitas — Analisis Deret Waktu
 
+**Author:**
+
+<u>**MUHAMMAD AINURROFIQ ANWAR BUHANG**</u>  
+NIM: 26051905007
+
+<u>**MEAKHEL GUNAWAN**</u>  
+NIM: 26051905019
+
+---
+
 ## Judul Proyek
+
 **Peramalan Jumlah Unduhan Harian Paket Python `langchain` di PyPI Menggunakan Model SARIMA sebagai Indikator Adopsi Pustaka LLM**
+
 
 ## Ringkasan
 Proyek ini menganalisis dan meramalkan jumlah unduhan harian paket Python `langchain`

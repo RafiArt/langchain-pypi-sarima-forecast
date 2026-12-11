@@ -32,7 +32,7 @@ adopsi teknologi LLM di komunitas developer Python.
 | Uji prasyarat | Plot, ADF/KPSS, ACF/PACF | Lihat `02_stationarity.py` |
 | Analisis inti | ARIMA/SARIMA, diagnostik, peramalan | `03_modeling.py`, `04_forecast.py` |
 | Kriteria valid | Residual white noise (Ljung-Box), MAPE/RMSE/MAE | Diagnostik di tahap 3; akurasi di tahap 4 |
-| Software | Python (statsmodels, pmdarima) | Lihat `requirements.txt` |
+| Software | Python (statsmodels) | Lihat `requirements.txt` |
 
 ## Hasil Pemodelan Terbaru
 Hasil berikut menggunakan 181 observasi dari **2026-06-11 sampai 2026-12-08**,
@@ -40,21 +40,29 @@ dengan 160 observasi untuk pelatihan dan 21 hari terakhir untuk pengujian.
 
 | Ukuran | Hasil |
 |---|---:|
-| Model terpilih | SARIMAX (0,1,0)×(2,0,2,7) |
-| AIC | 4033.175 |
-| Ljung–Box lag 10 (p-value) | 0.4837 |
-| Ljung–Box lag 15 (p-value) | 0.1359 |
-| Ljung–Box lag 20 (p-value) | 0.4064 |
-| MAPE data uji | 5.82% |
-| RMSE data uji | 385,357 |
-| MAE data uji | 299,115 |
+| Model terpilih | SARIMA(2,1,2)(0,1,2)₇ |
+| AIC | 3780.428 |
+| Ljung–Box lag 10 (p-value) | 0.4237 |
+| Ljung–Box lag 15 (p-value) | 0.2690 |
+| Ljung–Box lag 20 (p-value) | 0.3957 |
+| MAPE data uji | 4.94% |
+| RMSE data uji | 322,137 |
+| MAE data uji | 256,467 |
+| MASE data uji | 0.669 |
 
-Semua p-value Ljung–Box pada lag yang ditetapkan lebih besar dari 0.05, sehingga
-residual lolos kriteria *white noise* untuk pengujian tersebut. Pemilihan model
-dimulai dari kandidat `auto_arima`; kandidat yang tidak konvergen atau gagal
-diagnostik residual dikeluarkan, lalu dipilih kandidat tersisa dengan AIC
-terendah. Uji Ljung–Box menggunakan penyesuaian derajat bebas berdasarkan jumlah
-parameter AR/MA model. Rincian dapat dilihat di `data/03_ljungbox.csv`,
+Semua p-value Ljung–Box pada lag 10, 15, dan 20 lebih besar dari 0.05, sehingga
+residual lolos kriteria *white noise*. Orde differencing ditetapkan d = 1 dan
+D = 1 berdasarkan uji ADF/KPSS, lalu dilakukan grid search
+p, q, P, Q ∈ {0, 1, 2} (81 kandidat). Kandidat yang tidak konvergen atau gagal
+Ljung–Box dikeluarkan (7 lolos), lalu dipilih AIC terendah.
+
+**Catatan perbaikan:** uji Ljung–Box kini dihitung pada residual setelah periode
+*burn-in* (`fit.loglikelihood_burn`). Residual pertama model ber-differencing
+berasal dari inisialisasi difus dan bernilai kira-kira sama dengan level data
+(±11 juta). Pada versi sebelumnya residual itu ikut dihitung, sehingga
+autokorelasi tampak mendekati nol dan model SARIMA(0,1,0)(2,0,2)₇ lolos secara
+semu; tanpa residual burn-in, model tersebut gagal Ljung–Box (p < 0.01 di
+semua lag). Rincian ada di `data/03_ljungbox.csv`,
 `data/03_model_summary.txt`, dan `data/04_metrics.csv`.
 
 ## Struktur Direktori
@@ -65,7 +73,7 @@ uas/
 ├── fetch_data.py           # Tahap 0 — ambil data dari pypistats API
 ├── 01_eda.py               # Tahap 1 — statistik deskriptif & visualisasi
 ├── 02_stationarity.py      # Tahap 2 — uji stasioneritas + ACF/PACF
-├── 03_modeling.py          # Tahap 3 — fitting ARIMA/SARIMA (auto_arima)
+├── 03_modeling.py          # Tahap 3 — grid search & fitting SARIMA
 ├── 04_forecast.py          # Tahap 4 — peramalan + metrik MAPE/RMSE/MAE
 ├── data/                   # output CSV & grafik
 └── laporan/

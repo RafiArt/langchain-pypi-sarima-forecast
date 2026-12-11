@@ -1,6 +1,6 @@
 """
 Tahap 3 — Identifikasi & Estimasi Model
-Split train/test, auto_arima (pmdarima) untuk mencari (p,d,q)(P,D,Q,s=7),
+Split train/test, grid search SARIMA(p,1,q)(P,1,Q)_7 (d dan D dari uji ADF/KPSS),
 estimasi ulang dengan statsmodels SARIMAX, uji residual Ljung-Box,
 dan simpan model terpilih.
 """
@@ -8,7 +8,7 @@ from pathlib import Path
 import pickle
 import pandas as pd
 import matplotlib.pyplot as plt
-import pmdarima as pm
+import itertools
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 from statsmodels.stats.diagnostic import acorr_ljungbox
 import warnings
@@ -31,28 +31,28 @@ def load_split():
     return y, train, test
 
 
-def auto_select(train: pd.Series):
-    print("Mencari model terbaik via auto_arima ...")
-    candidates = pm.auto_arima(
-        train,
-        start_p=0, start_q=0, max_p=4, max_q=4,
-        d=None, max_d=2,
-        seasonal=True, m=SEASONAL_PERIOD,
-        start_P=0, start_Q=0, max_P=2, max_Q=2,
-        D=None, max_D=1,
-        information_criterion="aic",
-        stepwise=True, suppress_warnings=True,
-        trace=False, error_action="ignore",
-        return_valid_fits=True,
-    )
-    eligible = []
-    for candidate in candidates:
-        order = candidate.order
-        seasonal_order = candidate.seasonal_order
-        fit = fit_sarimax(train, order, seasonal_order)
+def auto_select(train: pd.Series, d: int = 1, D: int = 1, max_order: int = 2):
+    """Grid search SARIMA(p,d,q)(P,D,Q)_7 dengan d dan D tetap.
+
+    d = 1 dan D = 1 ditetapkan dari hasil uji ADF/KPSS (02_stationarity.py).
+    Kandidat harus konvergen dan residualnya (setelah membuang residual
+    burn-in) lolos Ljung-Box pada lag 10, 15, dan 20. Dari kandidat yang
+    lolos, dipilih AIC terendah. AIC hanya dibandingkan antar-model dengan
+    d dan D yang sama.
+    """
+    print(f"Grid search SARIMA(p,{d},q)(P,{D},Q)_{SEASONAL_PERIOD}, "
+          f"p,q,P,Q <= {max_order} ...")
+    rng = range(max_order + 1)
+    eligible, n_total = [], 0
+    for p, q, P, Q in itertools.product(rng, rng, rng, rng):
+        order, seasonal_order = (p, d, q), (P, D, Q, SEASONAL_PERIOD)
+        n_total += 1
+        try:
+            fit = fit_sarimax(train, order, seasonal_order)
+        except Exception:
+            continue
         if not fit.mle_retvals.get("converged", False):
             continue
-
         lb = residual_ljung_box(fit, order, seasonal_order)
         pvalues = lb["lb_pvalue"]
         if pvalues.isna().any() or not (pvalues > 0.05).all():
@@ -66,7 +66,7 @@ def auto_select(train: pd.Series):
         )
 
     fit, order, seasonal_order = min(eligible, key=lambda item: item[0].aic)
-    print(f"Kandidat lolos diagnostik: {len(eligible)} dari {len(candidates)}")
+    print(f"Kandidat lolos diagnostik: {len(eligible)} dari {n_total}")
     print(f"Model terpilih: {order} x {seasonal_order}")
     print(f"AIC = {fit.aic:.2f}")
     return fit, order, seasonal_order
@@ -80,8 +80,17 @@ def fit_sarimax(train, order, seasonal_order):
 
 
 def residual_ljung_box(fit, order, seasonal_order, lags=(10, 15, 20)):
+    """Ljung-Box pada residual setelah periode burn-in.
+
+    Residual awal model ber-differencing (sebanyak fit.loglikelihood_burn,
+    = d + D*s + ...) berasal dari inisialisasi difus dan nilainya kira-kira
+    sama dengan level data (jutaan). Jika ikut dihitung, satu nilai ekstrem
+    itu mendominasi varians sehingga autokorelasi tampak ~0 dan uji
+    Ljung-Box lolos secara semu. Karena itu residual burn-in dibuang.
+    """
     model_df = order[0] + order[2] + seasonal_order[0] + seasonal_order[2]
-    return acorr_ljungbox(fit.resid, lags=list(lags), model_df=model_df,
+    resid = fit.resid.iloc[fit.loglikelihood_burn:]
+    return acorr_ljungbox(resid, lags=list(lags), model_df=model_df,
                           return_df=True)
 
 

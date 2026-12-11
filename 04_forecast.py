@@ -66,7 +66,7 @@ def main():
     ax.plot(pred.index, pred, color="#d62728", label="Prediksi", linewidth=1.3)
     ax.fill_between(ci.index, ci.iloc[:, 0], ci.iloc[:, 1],
                     color="#d62728", alpha=0.15, label="95% CI")
-    ax.set_title(f"Peramalan {PACKAGE} — Model SARIMA{order}x{s_order}")
+    ax.set_title(f"Peramalan {PACKAGE} — Model SARIMA{order}x{s_order[:3]}_{s_order[3]}")
     ax.set_xlabel("Tanggal"); ax.set_ylabel("Unduhan harian")
     ax.legend(loc="upper left"); ax.grid(alpha=0.3)
     fig.tight_layout()

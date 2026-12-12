@@ -45,9 +45,17 @@ def plot_series(df: pd.DataFrame):
 
 def plot_weekly_boxplot(df: pd.DataFrame):
     tmp = df.copy()
-    tmp["dow"] = tmp.index.day_name()
-    order = ["Monday", "Tuesday", "Wednesday", "Thursday",
-             "Friday", "Saturday", "Sunday"]
+    # tmp["dow"] = tmp.index.day_name()
+    # order = ["Monday", "Tuesday", "Wednesday", "Thursday",
+    #          "Friday", "Saturday", "Sunday"]
+    # tmp["dow"] = pd.Categorical(tmp.index.day_name(), categories=order, ordered=True)
+    order = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+    hari = dict(enumerate(order))
+    tmp["dow"] = pd.Categorical(
+        tmp.index.dayofweek.map(hari),
+        categories=order,
+        ordered=True,
+    )
     fig, ax = plt.subplots(figsize=(8, 4))
     tmp.boxplot(column="downloads", by="dow", ax=ax, grid=False,
                 positions=range(7), rot=30)
